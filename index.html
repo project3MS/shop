@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>قائمتي — إدارة المشتريات</title>
+  <meta name="description" content="قائمة مشتريات منزلية — واجهة حديثة، شريط ملخص احترافي، لوحة إعدادات منزلقة" />
+  <style>
+    /* ---------- Variables & Reset ---------- */
+    :root{
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-600: #1e40af;
+      --border: #e6e8ef;
+      --text: #0f1724;
+      --shadow: 0 8px 22px rgba(15,23,42,0.06);
+      --radius: 14px;
+      --glass: rgba(255,255,255,0.6);
+      font-family: Inter, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,var(--bg),#fff);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.35;
+      min-height:100vh;
+      padding-bottom:120px; /* for floating bar space */
+    }
+
+    /* ---------- Container & Appbar ---------- */
+    .container{max-width:1200px;margin:20px auto;padding:18px}
+    header.appbar{
+      display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;
+      background:var(--card);box-shadow:var(--shadow);border:1px solid var(--border)
+    }
+    .brand{font-weight:700;font-size:20px}
+    .search{
+      flex:1;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;
+      background:linear-gradient(180deg, rgba(0,0,0,0.02), transparent);border:1px solid var(--border)
+    }
+    .search input{flex:1;border:0;background:transparent;outline:none;padding:6px;font-size:14px;color:inherit}
+    .controls{display:flex;gap:8px;align-items:center}
+
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:14px}
+    .btn.primary{background:linear-gradient(180deg,var(--accent),var(--accent-600));color:white;border:0}
+
+    /* ---------- Layout ---------- */
+    .main-grid{display:grid;grid-template-columns:280px 1fr;gap:18px;margin-top:18px;align-items:start}
+    @media(max-width:980px){ .main-grid{grid-template-columns:1fr} .aside{order:2} }
+
+    .aside{background:var(--card);padding:14px;border-radius:12px;border:1px solid var(--border);box-shadow:var(--shadow)}
+    .section-title{font-weight:700;margin-bottom:10px}
+    .select,.input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:inherit}
+
+    /* ---------- Catalog Cards ---------- */
+    .catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    @media(max-width:1100px){ .catalog{grid-template-columns:repeat(2,1fr)} }
+    @media(max-width:640px){ .catalog{grid-template-columns:1fr} }
+    .card{background:var(--card);border-radius:12px;padding:12px;border:1px solid var(--border);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;min-height:150px}
+    .card .top{display:flex;gap:12px;align-items:center}
+    .thumb{width:76px;height:76px;border-radius:10px;background:linear-gradient(180deg,#f1f5f9,#fff);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border)}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .meta{flex:1}
+    .meta .name{font-weight:700}
+    .meta .sub{color:var(--muted);font-size:13px;margin-top:6px}
+    .card .actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:auto}
+    .small{font-size:13px;padding:8px 12px;border-radius:10px}
+
+    .icon-btn{width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:transparent;cursor:pointer}
+    .selected{outline:3px solid rgba(37,99,235,0.08)}
+
+    /* ---------- Bottom floating summary bar (professional) ---------- */
+    .floating-summary{
+      position:fixed;left:50%;transform:translateX(50%);bottom:22px;z-index:60;
+      background:var(--card);border-radius:14px;padding:14px 18px;border:1px solid var(--border);box-shadow:var(--shadow);display:flex;gap:16px;align-items:center;min-width:420px
+    }
+    @media(max-width:820px){ .floating-summary{left:12px;right:12px;transform:none;min-width:unset} }
+
+    .fs-left{display:flex;flex-direction:column}
+    .fs-title{font-weight:700}
+    .fs-sub{color:var(--muted);font-size:13px}
+    .fs-actions{display:flex;gap:8px;align-items:center;margin-inline-start:12px}
+
+    /* ---------- Modal (purchase list) ---------- */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:flex;align-items:center;justify-content:center;z-index:80}
+    .modal{width:100%;max-width:820px;background:var(--card);border-radius:12px;padding:18px;border:1px solid var(--border);box-shadow:var(--shadow)}
+    .table-like{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
+    .line{display:flex;gap:8px;align-items:center}
+    .line .cell{flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent}
+
+    /* ---------- Slide panel (right) ---------- */
+    .slide-panel{
+      position:fixed;top:0;right:0;height:100%;width:380px;max-width:92vw;background:var(--card);box-shadow:-20px 0 40px rgba(15,23,42,0.06);
+      transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.9,.3,1);z-index:90;border-left:1px solid var(--border);display:flex;flex-direction:column;padding:18px;gap:12px
+    }
+    .slide-panel.open{transform:translateX(0)}
+    .panel-handle{width:56px;height:6px;border-radius:9999px;background:var(--border);margin-inline:auto;margin-bottom:6px}
+    .panel-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .panel-section{border-top:1px dashed var(--border);padding-top:12px;margin-top:6px}
+
+    /* ---------- Chips / tags ---------- */
+    .chip{display:inline-block;padding:6px 10px;border-radius:999px;border:1px solid var(--border);font-size:13px;background:transparent}
+
+    /* ---------- small helpers ---------- */
+    .muted{color:var(--muted);font-size:13px}
+    .spaced{display:flex;gap:8px}
+    .center{display:flex;align-items:center;justify-content:center}
+    .hidden{display:none}
+    .sep{height:1px;background:var(--border);margin:8px 0;border-radius:2px}
+    .btn-ghost{background:transparent;border:1px solid var(--border);padding:8px 10px;border-radius:8px;cursor:pointer}
+    .small-input{padding:6px;border-radius:8px;border:1px solid var(--border);width:90px;text-align:right}
+    .mini{font-size:12px;padding:6px 8px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <!-- Appbar -->
+    <header class="appbar" role="banner" aria-label="رأس التطبيق">
+      <div class="brand">قائمتي</div>
+
+      <div class="search" role="search" aria-label="بحث المنتجات">
+        <!-- Search SVG -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" placeholder="ابحث عن اسم المنتج أو الفئة" aria-label="بحث" />
+      </div>
+
+      <div class="controls" role="toolbar" aria-label="أدوات">
+        <button id="openAddBtn" class="btn primary" title="إضافة منتج جديد">
+          <!-- plus -->
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+          إضافة منتج
+        </button>
+
+        <button id="togglePanelBtn" class="btn" title="فتح الإعدادات">
+          <!-- gear -->
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a1 1 0 0 1-1.4 1.4l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a1 1 0 0 1-2 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1A1 1 0 0 1 7.3 18l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H5a1 1 0 0 1 0-2h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L6.3 6.7A1 1 0 0 1 7.7 5.3l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.6V4a1 1 0 0 1 2 0v.1a1.7 1.7 0 0 0 1 1.6h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1A1 1 0 0 1 16.7 5.3l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1H19a1 1 0 0 1 0 2h-.1a1.7 1.7 0 0 0-1.6 1z"/></svg>
+          الإعدادات
+        </button>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <div class="main-grid" aria-live="polite">
+      <!-- Sidebar filters -->
+      <aside class="aside" id="sidebar" aria-label="فلترة">
+        <div class="section-title">التصنيفات</div>
+        <select id="categoryFilter" class="select" aria-label="اختيار الفئة">
+          <option value="">الكل</option>
+        </select>
+
+        <div style="margin-top:12px">
+          <div class="section-title">بحث متقدم</div>
+          <div style="margin-top:8px">
+            <label class="chip"><input id="favOnly" type="checkbox" /> المفضلة</label>
+          </div>
+		          </div>
+
+        <div style="margin-top:14px">
+          <div class="section-title">سريع</div>
+          <div class="spaced" style="margin-top:8px">
+            <button id="selectAllBtn" class="btn-ghost mini">تحديد الكل</button>
+            <button id="deselectAllBtn" class="btn-ghost mini">إلغاء التحديد</button>
+          </div>
+          <div style="margin-top:10px" class="spaced">
+            <button id="addSelectedBtn" class="btn mini">أضف المحدد</button>
+			<button id="goListBtn" class="btn mini">عرض القائمة</button>
+          </div>
+        </div>
+
+        <div style="margin-top:16px">
+          <div class="section-title">البيانات</div>
+          <div class="spaced" style="margin-top:8px">
+            <button id="exportBtn" class="btn-ghost mini">تصدير</button>
+            <label class="btn-ghost mini" style="cursor:pointer">استيراد<input id="importFile" type="file" accept="application/json" style="display:none" /></label>
+          </div>
+          <div style="margin-top:8px">
+            <button id="clearAllBtn" class="btn-ghost mini">مسح البيانات</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Catalog -->
+      <main>
+        <section id="catalogSection">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div style="font-weight:700">المنتجات</div>
+          </div>
+
+          <div id="catalog" class="catalog" aria-live="polite"></div>
+        </section>
+
+        <!-- Add product small area -->
+        <div style="margin-top:18px;background:var(--card);padding:12px;border-radius:12px;border:1px solid var(--border);box-shadow:var(--shadow)">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">أضف منتج جديد سريعًا</div>
+            <div class="muted">يمكنك رفع صورة أو تركها فارغة</div>
+          </div>
+          <form id="quickAddForm" style="display:flex;gap:8px;margin-top:12px;align-items:center">
+            <input id="qName" class="input" placeholder="اسم المنتج" required />
+            <input id="qCat" class="input" placeholder="الفئة" style="max-width:160px" />
+            <input id="qPrice" class="input" type="number" placeholder="السعر" style="max-width:120px" />
+            <input id="qImg" type="file" accept="image/*" style="max-width:120px" />
+            <button class="btn primary" type="submit">أضف</button>
+          </form>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- Floating summary bar -->
+    <div class="floating-summary" id="floating">
+      <div class="fs-left">
+        <div class="fs-title">قائمة المشتريات</div>
+        <div class="fs-sub">العناصر: <span id="selectedCount">0</span> — الإجمالي: <span id="selectedSum">0</span> دج</div>
+      </div>
+      <div class="fs-actions">
+        <button id="viewListBtn" class="btn">عرض المشتريات</button>
+        <button id="bulkAddBtn" class="btn primary">أضف المحدد</button>
+      </div>
+    </div>
+
+    <!-- Modal: shopping list -->
+    <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="قائمة المشتريات">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-weight:700">قائمة المشتريات</div>
+          <div class="spaced">
+            <button id="saveListBtn" class="btn">حفظ</button>
+            <button id="printBtn" class="btn primary">طباعة</button>
+<button id="printDesignBtn" class="btn primary">طباعة بتصميم PDF</button>
+            <button id="closeModalBtn" class="btn">إغلاق</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
+          <input id="printNote" class="input" placeholder="ملاحظة للطباعة (اختياري)" />
+        </div>
+
+        <div class="table-like" id="shoppingTable" aria-live="polite"></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+          <div class="muted">المنتجات في القائمة: <span id="countInModal">0</span></div>
+          <div style="font-weight:700">الإجمالي الكلي: <span id="sumInModal">0</span> دج</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide panel (right) -->
+    <div id="slidePanel" class="slide-panel" aria-hidden="true" role="complementary" aria-label="لوحة الإعدادات">
+      <div class="panel-handle" id="panelHandle" title="اسحب لفتح/إغلاق"></div>
+      <div class="panel-header">
+        <div style="font-weight:700">الإعدادات والسجل</div>
+        <button id="closePanelBtn" class="btn">إغلاق</button>
+      </div>
+
+      <div class="panel-section">
+        <div style="font-weight:600;margin-bottom:6px">حسابات وسجل</div>
+        <div class="muted">الاحتفاظ بقوائمك المحلية</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button id="openHistoryBtn" class="btn mini">عرض السجل</button>
+          <button id="exportAllBtn" class="btn mini">تصدير كامل</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div style="font-weight:600;margin-bottom:6px">الخيارات</div>
+        <label class="muted">وحدة العملة</label>
+        <select id="currencySelect" class="select" style="margin-top:6px">
+          <option value="DZD">دج</option>
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+        </select>
+
+        <div style="margin-top:10px">
+          <label class="muted">عرض الصور في الكتالوج</label>
+          <div style="margin-top:6px" class="spaced">
+            <label class="chip"><input id="showImages" type="checkbox" checked /> اظهار الصور</label>
+            <label class="chip"><input id="compactMode" type="checkbox" /> عرض مضغوط</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div style="font-weight:600;margin-bottom:6px">أدوات</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label class="btn-ghost mini" style="cursor:pointer"><input id="importAllFile" type="file" accept="application/json" style="display:none" />استيراد كامل</label>
+          <button id="clearListsBtn" class="btn-ghost mini">مسح السجلات</button>
+          <button id="resetDataBtn" class="btn-ghost mini">إعادة ضبط البيانات</button>
+        </div>
+      </div>
+
+      <div style="margin-top:auto;font-size:13px;color:var(--muted)">نسخة محلية — البيانات محفوظة في متصفحك</div>
+    </div>
+
+    <!-- Hidden print area -->
+    <div id="printArea" class="hidden" style="display:none"></div>
+
+  </div>
+
+<script>
+/* ========== Single-file app logic ========== */
+/* Key: smart_shopping_v1
+   Features: product library, quick add (with image), select multiple, add to shopping list,
+   slide panel open/close and drag, modal print, export/import JSON, localStorage persistence.
+*/
+
+const LS_KEY = 'smart_shopping_v1';
+const DEFAULT_STATE = {
+  products: [
+    { id:'p1', name:'حليب', category:'أطعمة', price:250, image:null, favorite:true },
+    { id:'p2', name:'خبز', category:'أطعمة', price:120, image:null, favorite:false },
+    { id:'p3', name:'زيت مائدة', category:'أطعمة', price:1200, image:null, favorite:false },
+    { id:'p4', name:'منظف أرضيات', category:'منظفات', price:800, image:null, favorite:false },
+    { id:'p5', name:'مشروب غازي', category:'مشروبات', price:300, image:null, favorite:false }
+  ],
+  current: [], // {id, productId, name, qty, price}
+  lists: [],   // saved lists history
+  settings: { currency:'DZD', showImages:true, compact:false }
+};
+
+let state = loadState();
+let selectedIds = new Set();
+
+// ---------- DOM refs ----------
+const catalogEl = document.getElementById('catalog');
+const searchInput = document.getElementById('searchInput');
+const categoryFilter = document.getElementById('categoryFilter');
+const favOnly = document.getElementById('favOnly');
+const selectedCountEl = document.getElementById('selectedCount');
+const selectedSumEl = document.getElementById('selectedSum');
+const openAddBtn = document.getElementById('openAddBtn');
+const quickAddForm = document.getElementById('quickAddForm');
+const qName = document.getElementById('qName');
+const qCat = document.getElementById('qCat');
+const qPrice = document.getElementById('qPrice');
+const qImg = document.getElementById('qImg');
+
+const selectAllBtn = document.getElementById('selectAllBtn');
+const deselectAllBtn = document.getElementById('deselectAllBtn');
+const addSelectedBtn = document.getElementById('addSelectedBtn');
+const bulkAddBtn = document.getElementById('bulkAddBtn');
+const viewListBtn = document.getElementById('viewListBtn');
+const goListBtn = document.getElementById('goListBtn');
+
+const floating = document.getElementById('floating');
+
+const modalBackdrop = document.getElementById('modalBackdrop');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const printBtn = document.getElementById('printBtn');
+const saveListBtn = document.getElementById('saveListBtn');
+const shoppingTable = document.getElementById('shoppingTable');
+const countInModal = document.getElementById('countInModal');
+const sumInModal = document.getElementById('sumInModal');
+const printNote = document.getElementById('printNote');
+
+const exportBtn = document.getElementById('exportBtn');
+const importFile = document.getElementById('importFile');
+const clearAllBtn = document.getElementById('clearAllBtn');
+
+const togglePanelBtn = document.getElementById('togglePanelBtn');
+const slidePanel = document.getElementById('slidePanel');
+const closePanelBtn = document.getElementById('closePanelBtn');
+const panelHandle = document.getElementById('panelHandle');
+
+const openHistoryBtn = document.getElementById('openHistoryBtn');
+const exportAllBtn = document.getElementById('exportAllBtn');
+const currencySelect = document.getElementById('currencySelect');
+const showImages = document.getElementById('showImages');
+const compactMode = document.getElementById('compactMode');
+const importAllFile = document.getElementById('importAllFile');
+const clearListsBtn = document.getElementById('clearListsBtn');
+const resetDataBtn = document.getElementById('resetDataBtn');
+
+const printArea = document.getElementById('printArea');
+
+// ---------- initialize UI values ----------
+currencySelect.value = state.settings.currency || 'DZD';
+showImages.checked = state.settings.showImages !== false;
+compactMode.checked = state.settings.compact === true;
+
+// ---------- utility ----------
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function saveState(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function loadState(){ try { const s = localStorage.getItem(LS_KEY); return s ? JSON.parse(s) : JSON.parse(JSON.stringify(DEFAULT_STATE)); } catch(e){ return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+}
+function formatNum(n){ return Number(n).toLocaleString('en-US'); }
+function fileToDataURL(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=ev=>res(ev.target.result); r.onerror=rej; r.readAsDataURL(file); }) }
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+
+// ---------- Render functions ----------
+function renderCategories(){
+  const cats = new Set(state.products.map(p=>p.category));
+  categoryFilter.innerHTML = '<option value="">الكل</option>';
+  cats.forEach(c => { const opt = document.createElement('option'); opt.value=c; opt.textContent=c; categoryFilter.append(opt) });
+}
+
+function renderCatalog(){
+  const q = (searchInput.value||'').trim();
+  const cat = categoryFilter.value;
+  const fav = favOnly.checked;
+  const showImg = state.settings.showImages;
+  catalogEl.innerHTML = '';
+
+  const filtered = state.products.filter(p=>{
+    if(cat && p.category !== cat) return false;
+    if(fav && !p.favorite) return false;
+    if(!q) return true;
+    return p.name.includes(q) || p.category.includes(q);
+  });
+
+  filtered.forEach(p=>{
+    const div = document.createElement('div'); div.className='card';
+    if(state.settings.compact) div.style.padding = '8px';
+
+    // top
+    const top = document.createElement('div'); top.className='top';
+    const thumb = document.createElement('div'); thumb.className='thumb';
+    if(showImg && p.image){ const img = document.createElement('img'); img.src=p.image; thumb.append(img) } else { const t = document.createElement('div'); t.className='muted'; t.textContent=''; thumb.append(t) }
+    top.append(thumb);
+
+    const meta = document.createElement('div'); meta.className='meta';
+    const name = document.createElement('div'); name.className='name'; name.textContent = p.name;
+    const sub = document.createElement('div'); sub.className='sub'; sub.textContent = `${p.category} • ${p.price} ${state.settings.currency||'دج'}`;
+    meta.append(name, sub);
+    top.append(meta);
+
+    const ctrl = document.createElement('div');
+    const favBtn = document.createElement('button'); favBtn.className='icon-btn'; favBtn.title='مفضلة';
+    favBtn.innerHTML = iconStar(p.favorite);
+    favBtn.addEventListener('click', (ev)=> { ev.stopPropagation(); p.favorite = !p.favorite; saveState(); renderCatalog(); });
+    const selBtn = document.createElement('button'); selBtn.className='icon-btn'; selBtn.title='تحديد';
+    selBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>';
+    selBtn.addEventListener('click', (ev)=> { ev.stopPropagation(); if(selectedIds.has(p.id)) selectedIds.delete(p.id); else selectedIds.add(p.id); renderCatalog(); renderFloating(); });
+    ctrl.append(favBtn, selBtn);
+    top.append(ctrl);
+
+    div.append(top);
+
+    const actions = document.createElement('div'); actions.className='actions';
+    const addBtn = document.createElement('button'); addBtn.className='small primary'; addBtn.textContent='إضافة إلى القائمة';
+    addBtn.addEventListener('click', (ev)=> { ev.stopPropagation(); addToCurrent(p); renderList(); renderFloating(); });
+    const detailBtn = document.createElement('button'); detailBtn.className='small'; detailBtn.textContent='تفاصيل';
+    detailBtn.addEventListener('click', (ev)=> { ev.stopPropagation(); alert(`${p.name} — ${p.category} — ${p.price} ${state.settings.currency||'دج'}`) });
+    actions.append(detailBtn, addBtn);
+    div.append(actions);
+
+    if(selectedIds.has(p.id)) div.classList.add('selected');
+
+    catalogEl.appendChild(div);
+  });
+
+  renderFloating();
+}
+
+function renderFloating(){
+  const selected = Array.from(selectedIds).map(id => state.products.find(p=>p.id===id)).filter(Boolean);
+  const count = selected.length;
+  const sum = selected.reduce((s,p)=> s + (Number(p.price)||0), 0);
+  selectedCountEl.textContent = count + (state.current.length ? ' + قائمة حالية' : '');
+  selectedSumEl.textContent = formatNum(calculateCurrentTotal());
+}
+
+function renderList(){
+  shoppingTable.innerHTML = '';
+  if(state.current.length === 0){
+    const emp = document.createElement('div'); emp.className='muted'; emp.textContent='القائمة فارغة'; shoppingTable.append(emp);
+    countInModal.textContent = 0; sumInModal.textContent = 0;
+    return;
+  }
+  state.current.forEach(item=>{
+    const row = document.createElement('div'); row.className='line';
+    const nameCell = document.createElement('div'); nameCell.className='cell'; nameCell.textContent = item.name;
+    const qtyCell = document.createElement('div'); qtyCell.className='cell'; qtyCell.style.maxWidth='120px';
+    const qtyInput = document.createElement('input'); qtyInput.type='number'; qtyInput.className='small-input'; qtyInput.value = item.qty;
+    qtyInput.addEventListener('change', ()=> { item.qty = Math.max(1, Number(qtyInput.value)||1); saveState(); renderList(); renderFloating(); });
+    qtyCell.append(qtyInput);
+
+    const priceCell = document.createElement('div'); priceCell.className='cell'; priceCell.style.maxWidth='140px';
+    const priceInput = document.createElement('input'); priceInput.type='number'; priceInput.className='small-input'; priceInput.value = item.price;
+    priceInput.addEventListener('change', ()=> { item.price = Math.max(0, Number(priceInput.value)||0); saveState(); renderList(); renderFloating(); });
+    priceCell.append(priceInput);
+
+    const totalCell = document.createElement('div'); totalCell.className='cell'; totalCell.style.maxWidth='120px';
+    totalCell.textContent = formatNum(item.qty * item.price) + ' ' + (state.settings.currency||'دج');
+
+    const delBtn = document.createElement('button'); delBtn.className='btn-ghost mini'; delBtn.textContent = 'حذف';
+    delBtn.addEventListener('click', ()=> { state.current = state.current.filter(x=>x.id!==item.id); saveState(); renderList(); renderFloating(); });
+
+    row.append(nameCell, qtyCell, priceCell, totalCell, delBtn);
+    shoppingTable.append(row);
+  });
+
+  const total = calculateCurrentTotal();
+  countInModal.textContent = state.current.length;
+  sumInModal.textContent = formatNum(total);
+}
+
+function renderHistoryList(){
+  // open slide panel and show lists inside (simple alert for now)
+  if(!state.lists || state.lists.length===0){ alert('لا توجد قوائم محفوظة'); return; }
+  const names = state.lists.map(l=> `${l.name} — ${new Date(l.createdAt).toLocaleString()}`).join('\\n');
+  alert('قوائم محفوظة:\\n' + names);
+}
+
+// ---------- actions ----------
+function addToCurrent(product){
+  const exist = state.current.find(it=>it.productId===product.id);
+  if(exist){ exist.qty += 1; } else {
+    state.current.unshift({ id: uid(), productId: product.id, name: product.name, qty:1, price: product.price || 0 });
+  }
+  saveState(); renderList(); renderFloating();
+}
+
+function bulkAddSelected(){
+  const selected = Array.from(selectedIds).map(id => state.products.find(p=>p.id===id)).filter(Boolean);
+  selected.forEach(p => addToCurrent(p));
+  selectedIds.clear();
+  renderCatalog(); renderList(); renderFloating();
+}
+
+function calculateCurrentTotal(){
+  return state.current.reduce((s,i)=> s + (i.qty * i.price), 0);
+}
+
+function saveCurrentList(){
+  const name = prompt('اسم القائمة (اختياري)') || `قائمة ${new Date().toLocaleString()}`;
+  const lst = { id: uid(), name, items: JSON.parse(JSON.stringify(state.current)), createdAt: new Date().toISOString() };
+  state.lists.unshift(lst); saveState(); alert('تم حفظ القائمة');
+}
+
+function performPrint(){
+  const items = state.current;
+  if(!items || items.length===0){ alert('القائمة فارغة'); return; }
+  const note = (document.getElementById('printNote')||{}).value || '';
+  let html = `<div style="font-family:Inter, Arial; padding:18px; color:#000">`;
+  html += `<h2 style="text-align:right">قائمة المشتريات</h2>`;
+  if(note) html += `<div style="text-align:right;margin-bottom:8px">${escapeHtml(note)}</div>`;
+  html += `<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;border-bottom:1px solid #000;padding:6px">المنتج</th><th style="text-align:right;border-bottom:1px solid #000;padding:6px">الكمية</th><th style="text-align:right;border-bottom:1px solid #000;padding:6px">سعر متوقع</th><th style="text-align:right;border-bottom:1px solid #000;padding:6px">الإجمالي</th></tr></thead><tbody>`;
+  items.forEach(it=> {
+    html += `<tr><td style="text-align:right;padding:6px">${escapeHtml(it.name)}</td><td style="text-align:right;padding:6px">${it.qty}</td><td style="text-align:right;padding:6px">${it.price} ${state.settings.currency||'دج'}</td><td style="text-align:right;padding:6px">${it.qty*it.price} ${state.settings.currency||'دج'}</td></tr>`;
+  });
+  html += `</tbody></table><div style="margin-top:12px;text-align:right;font-weight:700">عدد العناصر: ${items.length} &nbsp;|&nbsp; الإجمالي الكلي: ${calculateCurrentTotal()} ${state.settings.currency||'دج'}</div></div>`;
+  printArea.innerHTML = html;
+  const w = window.open('', '_blank'); w.document.write(html); w.document.close(); w.focus(); w.print();
+}
+
+// ---------- export / import ----------
+function exportLocal(){
+  const blob = new Blob([JSON.stringify(state)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='shopping-data.json'; a.click(); URL.revokeObjectURL(url);
+}
+function importLocal(file){
+  const reader = new FileReader();
+  reader.onload = (e)=> {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      state = parsed;
+      saveState();
+      renderAll();
+      alert('تم الاستيراد');
+    } catch(err){ alert('ملف غير صالح'); }
+  };
+  reader.readAsText(file);
+}
+
+// ---------- slide panel drag to open/close ----------
+let panelOpen = false;
+function openPanel(){ slidePanel.classList.add('open'); slidePanel.setAttribute('aria-hidden','false'); panelOpen = true; }
+function closePanel(){ slidePanel.classList.remove('open'); slidePanel.setAttribute('aria-hidden','true'); panelOpen = false; }
+togglePanelBtn.addEventListener('click', ()=> panelOpen ? closePanel() : openPanel());
+closePanelBtn.addEventListener('click', ()=> closePanel());
+openHistoryBtn.addEventListener('click', ()=> { closePanel(); renderHistoryList(); });
+exportAllBtn.addEventListener('click', ()=> exportLocal());
+
+// drag handling
+let startX = null, currentX = null, dragging = false;
+panelHandle.addEventListener('pointerdown', (e)=> {
+  dragging = true;
+  startX = e.clientX;
+  panelHandle.setPointerCapture(e.pointerId);
+});
+window.addEventListener('pointermove', (e)=> {
+  if(!dragging) return;
+  currentX = e.clientX;
+  const dx = startX - currentX; // positive means dragging left (open)
+  const w = slidePanel.getBoundingClientRect().width;
+  let pct = Math.min(Math.max(dx / w, -1), 1); // -1..1
+  if(panelOpen) pct = 1 - (dx/w); // if open already, dragging right closes
+  const tx = Math.min(Math.max(1 - pct, 0), 1) * 100; // percentage transform
+  slidePanel.style.transform = `translateX(${tx}%)`;
+});
+window.addEventListener('pointerup', (e)=> {
+  if(!dragging) return;
+  dragging = false;
+  slidePanel.style.transition = 'transform .24s cubic-bezier(.2,.9,.3,1)';
+  const w = slidePanel.getBoundingClientRect().width;
+  const dx = startX - (currentX || startX);
+  if(!panelOpen){
+    if(dx > (w*0.15)) openPanel(); else closePanel();
+  } else {
+    if(dx < -(w*0.15)) closePanel(); else openPanel();
+  }
+  setTimeout(()=> slidePanel.style.transition = '', 300);
+});
+
+// ---------- event bindings ----------
+searchInput.addEventListener('input', ()=> renderCatalog());
+categoryFilter.addEventListener('change', ()=> renderCatalog());
+favOnly.addEventListener('change', ()=> renderCatalog());
+
+selectAllBtn.addEventListener('click', ()=> { state.products.forEach(p=>selectedIds.add(p.id)); renderCatalog(); renderFloating(); });
+deselectAllBtn.addEventListener('click', ()=> { selectedIds.clear(); renderCatalog(); renderFloating(); });
+addSelectedBtn.addEventListener('click', ()=> { bulkAddSelected(); });
+
+bulkAddBtn.addEventListener('click', ()=> { bulkAddSelected(); });
+viewListBtn.addEventListener('click', ()=> { modalBackdrop.classList.remove('hidden'); renderList(); });
+
+goListBtn.addEventListener('click', ()=> { modalBackdrop.classList.remove('hidden'); renderList(); });
+
+closeModalBtn.addEventListener('click', ()=> { modalBackdrop.classList.add('hidden'); });
+saveListBtn.addEventListener('click', ()=> { saveCurrentList(); });
+printBtn.addEventListener('click', ()=> { performPrint(); });
+
+exportBtn.addEventListener('click', ()=> exportLocal());
+importFile.addEventListener('change', (e)=> { if(e.target.files[0]) importLocal(e.target.files[0]); e.target.value=''; });
+clearAllBtn.addEventListener('click', ()=> { if(confirm('مسح كامل البيانات المحلية؟')){ localStorage.removeItem(LS_KEY); state = loadState(); selectedIds.clear(); renderAll(); } });
+
+openAddBtn.addEventListener('click', ()=> { document.getElementById('qName').focus(); window.scrollTo({top:0,behavior:'smooth'}); });
+
+quickAddForm.addEventListener('submit', async (e)=> {
+  e.preventDefault();
+  const name = qName.value.trim(); if(!name) return alert('أدخل اسم المنتج');
+  const cat = qCat.value.trim() || 'عام';
+  const price = Number(qPrice.value) || 0;
+  let img = null;
+  if(qImg.files[0]) img = await fileToDataURL(qImg.files[0]);
+  const p = { id: uid(), name, category:cat, price, image:img, favorite:false };
+  state.products.unshift(p);
+  saveState();
+  renderCategories();
+  renderCatalog();
+  quickAddForm.reset();
+});
+
+// panel options
+currencySelect.addEventListener('change', ()=> { state.settings.currency = currencySelect.value; saveState(); renderCatalog(); renderList(); });
+showImages.addEventListener('change', ()=> { state.settings.showImages = showImages.checked; saveState(); renderCatalog(); });
+compactMode.addEventListener('change', ()=> { state.settings.compact = compactMode.checked; saveState(); renderCatalog(); });
+
+importAllFile.addEventListener('change', (e)=> { if(e.target.files[0]) importLocal(e.target.files[0]); e.target.value=''; });
+clearListsBtn.addEventListener('click', ()=> { if(confirm('حذف جميع السجلات؟')){ state.lists = []; saveState(); alert('تم الحذف'); } });
+resetDataBtn.addEventListener('click', ()=> { if(confirm('إعادة ضبط كامل للبيانات؟')){ localStorage.removeItem(LS_KEY); state = loadState(); selectedIds.clear(); renderAll(); } });
+
+// ---------- drag on catalog for mobile convenience (swipe right to open panel) ----------
+let touchStartX = null;
+document.addEventListener('touchstart', (e)=> { if(e.touches[0].clientX < 30) touchStartX = e.touches[0].clientX; else touchStartX = null; });
+document.addEventListener('touchmove', (e)=> {
+  if(touchStartX == null) return;
+  const dx = e.touches[0].clientX - touchStartX;
+  if(dx > 80){ openPanel(); touchStartX = null; }
+});
+
+// ---------- helpers: escape, icons ----------
+function iconStar(f){
+  if(f) return '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor"><polygon points="12 2 15 9 22 9 17 14 18.5 21 12 17 5.5 21 7 14 2 9 9 9 12 2"/></svg>';
+  return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15 9 22 9 17 14 18.5 21 12 17 5.5 21 7 14 2 9 9 9 12 2"/></svg>';
+}
+
+// ---------- render all ----------
+function renderAll(){ renderCategories(); renderCatalog(); renderList(); renderFloating(); }
+renderAll();
+
+// ---------- history / save list ----------
+function saveCurrentList(){
+  if(!state.current || state.current.length===0){ alert('القائمة فارغة'); return; }
+  const name = prompt('اسم القائمة (اختياري)') || `قائمة ${new Date().toLocaleString()}`;
+  const lst = { id: uid(), name, items: JSON.parse(JSON.stringify(state.current)), createdAt: new Date().toISOString() };
+  state.lists.unshift(lst);
+  saveState();
+  alert('تم حفظ القائمة');
+}
+
+// ---------- render helpers ----------
+function renderCategories(){ const cats = new Set(state.products.map(p=>p.category)); categoryFilter.innerHTML = '<option value="">الكل</option>'; cats.forEach(c => { const opt=document.createElement('option'); opt.value=c; opt.textContent=c; categoryFilter.append(opt) }); }
+function renderCatalog(){
+  const q = (searchInput.value||'').trim();
+  const cat = categoryFilter.value;
+  const fav = favOnly.checked;
+  const showImg = state.settings.showImages;
+  catalogEl.innerHTML = '';
+  const filtered = state.products.filter(p=>{
+    if(cat && p.category !== cat) return false;
+    if(fav && !p.favorite) return false;
+    if(!q) return true;
+    return p.name.includes(q) || p.category.includes(q);
+  });
+  filtered.forEach(p=>{
+    const div = document.createElement('div'); div.className='card';
+    if(state.settings.compact) div.style.padding = '8px';
+    const top = document.createElement('div'); top.className='top';
+    const thumb = document.createElement('div'); thumb.className='thumb';
+    if(showImg && p.image){ const img = document.createElement('img'); img.src=p.image; thumb.append(img) }
+    top.append(thumb);
+    const meta = document.createElement('div'); meta.className='meta';
+    const name = document.createElement('div'); name.className='name'; name.textContent=p.name;
+    const sub = document.createElement('div'); sub.className='sub'; sub.textContent = `${p.category} • ${p.price} ${state.settings.currency||'دج'}`;
+    meta.append(name, sub); top.append(meta);
+    const ctrl = document.createElement('div');
+    const favBtn = document.createElement('button'); favBtn.className='icon-btn'; favBtn.title='مفضلة'; favBtn.innerHTML = iconStar(p.favorite);
+    favBtn.addEventListener('click', (ev)=> { ev.stopPropagation(); p.favorite=!p.favorite; saveState(); renderCatalog(); });
+    const selBtn = document.createElement('button'); selBtn.className='icon-btn'; selBtn.title='تحديد'; selBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>';
+    selBtn.addEventListener('click', (ev)=> { ev.stopPropagation(); if(selectedIds.has(p.id)) selectedIds.delete(p.id); else selectedIds.add(p.id); renderCatalog(); renderFloating(); });
+    ctrl.append(favBtn, selBtn); top.append(ctrl);
+    div.append(top);
+    const actions = document.createElement('div'); actions.className='actions';
+    const addBtn = document.createElement('button'); addBtn.className='small primary'; addBtn.textContent='إضافة إلى القائمة';
+    addBtn.addEventListener('click', (ev)=> { ev.stopPropagation(); addToCurrent(p); renderList(); renderFloating(); });
+    const detailBtn = document.createElement('button'); detailBtn.className='small'; detailBtn.textContent='تفاصيل';
+    detailBtn.addEventListener('click', (ev)=> { ev.stopPropagation(); alert(`${p.name} — ${p.category} — ${p.price} ${state.settings.currency||'دج'}`) });
+    actions.append(detailBtn, addBtn); div.append(actions);
+    if(selectedIds.has(p.id)) div.classList.add('selected');
+    catalogEl.appendChild(div);
+  });
+  renderFloating();
+}
+function renderFloating() {
+  const selected = Array.from(selectedIds).map(id => state.products.find(p => p.id === id));
+  const count = selected.length;
+  const sum = selected.reduce((acc, p) => acc + (p?.price || 0), 0);
+
+  selectedCountEl.textContent = count;
+  selectedSumEl.textContent = formatNum(sum);
+
+  // إظهار أو إخفاء الشريط السفلي حسب الاختيار
+  floating.style.display = count > 0 ? 'flex' : 'none';
+}
+
+// ---------- initial render already called above ----------
+/* ========== PDF Printing with Design (markett.pdf) ========== */
+// تحتاج أن تضع ملف markett.pdf في نفس مجلد الصفحة أو مسار معروف
+async function printWithTemplatePDF() {
+  try {
+    // تحميل مكتبة pdf-lib من CDN
+    if (typeof PDFLib === 'undefined') {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = "https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    const { PDFDocument, rgb, StandardFonts } = PDFLib;
+
+    // تحميل تصميم الـ PDF الأصلي
+    const existingPdfBytes = await fetch('markett.pdf').then(res => res.arrayBuffer());
+
+    // إنشاء PDF جديد من القالب
+    const pdfDoc = await PDFDocument.load(existingPdfBytes);
+    const pages = pdfDoc.getPages();
+    const firstPage = pages[0];
+
+    // إعداد الخط واللون
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const color = rgb(0, 0, 0);
+
+    // بيانات من القائمة الحالية
+    const items = state.current;
+    if (!items || items.length === 0) {
+      alert("القائمة فارغة، لا يوجد ما يُطبع");
+      return;
+    }
+
+    // كتابة بيانات رأس القائمة
+    const now = new Date();
+    firstPage.drawText(`تاريخ: ${now.toLocaleDateString()}`, { x: 400, y: 740, size: 12, font, color });
+    firstPage.drawText(`عدد العناصر: ${items.length}`, { x: 400, y: 720, size: 12, font, color });
+
+    // رسم الجدول (تجريبي)
+    let startY = 670;
+    const startX = 80;
+    const lineHeight = 18;
+
+    firstPage.drawText("المنتج", { x: startX, y: startY, size: 12, font, color });
+    firstPage.drawText("الكمية", { x: startX + 150, y: startY, size: 12, font, color });
+    firstPage.drawText("السعر", { x: startX + 250, y: startY, size: 12, font, color });
+    firstPage.drawText("الإجمالي", { x: startX + 350, y: startY, size: 12, font, color });
+
+    startY -= 20;
+
+    items.forEach((it) => {
+      const total = (it.qty * it.price).toFixed(2);
+      firstPage.drawText(it.name, { x: startX, y: startY, size: 10, font, color });
+      firstPage.drawText(String(it.qty), { x: startX + 150, y: startY, size: 10, font, color });
+      firstPage.drawText(String(it.price), { x: startX + 250, y: startY, size: 10, font, color });
+      firstPage.drawText(total, { x: startX + 350, y: startY, size: 10, font, color });
+      startY -= lineHeight;
+    });
+
+    // كتابة الإجمالي الكلي
+    const grandTotal = calculateCurrentTotal();
+    firstPage.drawText(`الإجمالي الكلي: ${grandTotal} ${state.settings.currency || 'دج'}`, {
+      x: 80, y: startY - 20, size: 12, font, color
+    });
+
+    // إنشاء الملف النهائي وفتحه
+    const pdfBytes = await pdfDoc.save();
+    const blob = new Blob([pdfBytes], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank");
+  } catch (err) {
+    console.error("خطأ في الطباعة باستخدام القالب:", err);
+    alert("حدث خطأ أثناء إنشاء ملف PDF.");
+  }
+}
+</script>
+<script>
+// ==== Print using markett.pdf template (do not remove existing code) ====
+
+async function printWithTemplatePDF() {
+  try {
+    // 1) load pdf-lib if not loaded
+    if (typeof PDFLib === 'undefined') {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = "https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('Failed to load pdf-lib'));
+        document.head.appendChild(s);
+      });
+    }
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+
+    // 2) fetch the template (ensure markett.pdf is in same folder or provide full path)
+    const resp = await fetch('markett.pdf');
+    if (!resp.ok) throw new Error('فشل تحميل ملف القالب markett.pdf — تأكد من المسار');
+    const existingPdfBytes = await resp.arrayBuffer();
+
+    // 3) load template and embed font
+    const pdfDoc = await PDFDocument.load(existingPdfBytes);
+    const pages = pdfDoc.getPages();
+    const page = pages[0];
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const color = rgb(0,0,0);
+
+    // 4) prepare data (use state.current as existing in your app)
+    const items = (window.state && window.state.current) ? window.state.current : [];
+    if (!items || items.length === 0) { alert('القائمة فارغة — أضف منتجات قبل الطباعة'); return; }
+
+    // 5) write header fields (تعديل الإحداثيات حسب موقعك في القالب)
+    const now = new Date();
+    page.drawText(`تاريخ: ${now.toLocaleDateString()}`, { x: 380, y: 740, size: 12, font, color });
+    page.drawText(`المستخدم: ${escapeHtml(window?.userName || '')}`, { x: 80, y: 740, size: 12, font, color });
+    page.drawText(`رقم القائمة: ${Math.floor(Math.random()*9000)+1000}`, { x: 80, y: 720, size: 12, font, color });
+    page.drawText(`نوع القائمة: ${escapeHtml(window?.listType || '')}`, { x: 380, y: 720, size: 12, font, color });
+
+    // 6) draw table rows — اضبط startX, startY لتوافق الجدول في markett.pdf
+    let startX = 60;               // بداية العمود الأيمن (بما أن الصفحة RTL قد تحتاج تعديل)
+    let startY = 670;              // بداية السطر الأول من الجدول تحت الرؤوس
+    const lineHeight = 18;         // ارتفاع كل صف
+    const colNameX = startX;       // اسم المنتج
+    const colQtyX = startX + 220;  // الكمية
+    const colUnitX = startX + 300; // سعر الوحدة
+    const colTotalX = startX + 380;// السعر الكلي
+
+    // header row labels (اختياري)
+    page.drawText('المنتج', { x: colNameX, y: startY, size: 11, font, color });
+    page.drawText('الكمية', { x: colQtyX, y: startY, size: 11, font, color });
+    page.drawText('سعر الوحدة', { x: colUnitX, y: startY, size: 11, font, color });
+    page.drawText('السعر الكلي', { x: colTotalX, y: startY, size: 11, font, color });
+
+    startY -= (lineHeight + 4);
+
+    // loop items (سيكمل إلى أسفل — إذا زاد عن صفحة واحدة نحتاج ترحيل الصفوف لصفحة جديدة)
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const name = String(it.name || '');
+      const qty = String(it.qty || 0);
+      const unit = String(it.price || 0);
+      const total = String((Number(it.qty||0) * Number(it.price||0)).toFixed(2));
+
+      // إذا مساحة الصفحة انتهت — أضف صفحة جديدة ونعد startY
+      if (startY < 80) {
+        const newPage = pdfDoc.addPage();
+        // copy template background by drawing original page as image isn't trivial;
+        // بدلاً من ذلك نستعمل صفحة فارغة بنفس الحجم لإستمرار الطباعة
+        // set page to newPage for further draws
+        page = newPage;
+        startY = 740;
+      }
+
+      page.drawText(name, { x: colNameX, y: startY, size: 10, font, color });
+      page.drawText(qty, { x: colQtyX, y: startY, size: 10, font, color });
+      page.drawText(unit, { x: colUnitX, y: startY, size: 10, font, color });
+      page.drawText(total, { x: colTotalX, y: startY, size: 10, font, color });
+
+      startY -= lineHeight;
+    }
+
+    // 7) إجمالي نهائي و عدد العناصر
+    const grandTotal = (typeof window.calculateCurrentTotal === 'function') ? window.calculateCurrentTotal() : items.reduce((s,i)=>(s + (i.qty*i.price)),0);
+    page.drawText(`عدد العناصر: ${items.length}`, { x: 60, y: startY - 10, size: 11, font, color });
+    page.drawText(`الإجمالي الكلي: ${grandTotal} ${window.state?.settings?.currency || 'دج'}`, { x: 260, y: startY - 10, size: 12, font, color });
+
+    // 8) حفظ وفتح
+    const pdfBytes = await pdfDoc.save();
+    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+
+  } catch (err) {
+    console.error('printWithTemplatePDF error:', err);
+    alert('حدث خطأ أثناء إعداد الطباعة من القالب. افتح وحدة التحكم (Console) للمزيد من التفاصيل.');
+  }
+}
+
+// ربط الزر الجديد بالوظيفة (لا تلمس أي مستمع حدث موجود بالفعل)
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('printDesignBtn');
+  if (btn) btn.addEventListener('click', printWithTemplatePDF);
+});
+</script>
+
+</script>
+</body>
+</html>
